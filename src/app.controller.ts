@@ -1,12 +1,24 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Logger } from '@nestjs/common';
 import { AppService } from './app.service';
+import { EventPattern, Payload } from '@nestjs/microservices';
 
 @Controller()
 export class AppController {
+  private readonly logger = new Logger(AppController.name);
+
   constructor(private readonly appService: AppService) {}
 
-  @Get()
-  getHello(): string {
-    return this.appService.getHello();
+  @EventPattern('order_created')
+  async handleOrderCreated(
+    @Payload()
+    data: {
+      orderId: string;
+      customerName: string;
+      item: string;
+      quantity: number;
+    },
+  ) {
+    this.logger.debug(`Kitchen received order: ${data.orderId}`);
+    await this.appService.processOrder(data);
   }
 }
